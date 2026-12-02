@@ -122,15 +122,14 @@ fortran-compiler = "gfortran-13"
 publishes = false
 needs = ["build"]
 
-# HPC off along with the ARC runners (hpc-submit): lanes disabled until they are back.
-# [matrix.build-hpc.defaults]
-# build-type = "RelWithDebInfo"
-# runs-on = "hpc-submit"
-# container = "eccr.ecmwf.int/private-ci-images/ubuntu24.04-internal-tools:latest"
-# site = "hpc-batch"
-# ntasks = 2
-# ssdtmp = "1G"
-# job-script = "./.ci/hpc/build.sh.j2"
+[matrix.build-hpc.defaults]
+build-type = "RelWithDebInfo"
+runs-on = "hpc"
+container = "eccr.ecmwf.int/private-ci-images-atos-citester/ubuntu24.04-hpc-runner:latest"
+site = "hpc-batch"
+ntasks = 2
+ssdtmp = "1G"
+job-script = "./.ci/hpc/build.sh.j2"
 
 # [[matrix.build-hpc.include]]
 # platform = "hpc-atos-gnu"
@@ -142,13 +141,13 @@ needs = ["build"]
 # time = "00:30:00"
 # tests = true
 
-# [[matrix.build-hpc.include]]
-# platform = "hpc-atos-intel"
-# modules = ["load prgenv/intel-llvm", "unload intel", "load intel/2025.3.1", "load cmake", "load python3/3.13.13-01"]
-# c-compiler-binary = "icx"
-# cxx-compiler-binary = "icpx"
-# time = "00:30:00"
-# tests = true
+[[matrix.build-hpc.include]]
+platform = "hpc-atos-intel"
+modules = ["load prgenv/intel-llvm", "unload intel", "load intel/2025.3.1", "load cmake", "load python3/3.13.13-01"]
+c-compiler-binary = "icx"
+cxx-compiler-binary = "icpx"
+time = "00:30:00"
+tests = true
 
 # [[matrix.build-hpc.include]]
 # platform = "hpc-atos-aocc"
@@ -167,10 +166,10 @@ needs = ["build"]
 # time = "00:15:00"
 # tests = false
 
-# [matrix.build-hpc]
-# execution = "hpc-atos"
-# container-credentials = true
-# triggers = ["rebuild-request"]
+[matrix.build-hpc]
+execution = "hpc-atos"
+container-credentials = "ECCR_PULL_ATOS_CITESTER"
+triggers = ["rebuild-request"]
 
 [[trigger-downstream]]
 repo = "ecmwf/eckit"
