@@ -1084,8 +1084,16 @@ jobs:
 
   metkit:
     name: metkit
-    needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers, eccodes]
-    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success' && needs['eccodes'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 3) && !contains(needs['label-gate'].outputs.quarantined, ',metkit,') }}
+    needs:
+      - ci-approval
+      - context
+      - label-gate
+      - validate
+      - resolve
+      - rebuild-producers
+      - eccodes
+      - odc
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success' && needs['eccodes'].result == 'success' && needs['odc'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 3) && !contains(needs['label-gate'].outputs.quarantined, ',metkit,') }}
     uses: ecmwf/metkit/.github/workflows/cross-repo-trigger.yml@develop
     permissions:
       actions: read
