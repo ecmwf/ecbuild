@@ -17,82 +17,91 @@ ci-schedule = "7 0 * * *"
 [matrix.build.defaults]
 job-script = "./.ci/runner/build.sh.j2"
 build-type = "RelWithDebInfo"
+runs-on = "ubuntu-latest"
 
 [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-runs-on = "ubuntu-latest"
+container = "eccr.ecmwf.int/public-ci-images/ubuntu22.04-gcc11-gfortran11:latest"
+platform = "ubuntu-22.04"
+cxx-compiler = "g++-11"
+c-compiler = "gcc-11"
+
+[[matrix.build.include]]
 container = "eccr.ecmwf.int/public-ci-images/ubuntu24.04-gcc13-gfortran13:latest"
 platform = "ubuntu-24.04"
 c-compiler = "gcc-13"
 
 [[matrix.build.include]]
-runs-on = "ubuntu-24.04"
-platform = "gh-ubuntu-24.04"
+cxx-compiler = "g++-15"
+c-compiler = "gcc-15"
+container = "eccr.ecmwf.int/public-ci-images/ubuntu26.04-gcc15-gfortran15:latest"
+platform = "ubuntu-26.04"
 
-# ARC runners off: legs on other platforms disabled until they are back.
-# [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-# container = "eccr.ecmwf.int/public-ci-images/rocky8-gcc8-gfortran8:latest"
-# platform = "rocky-8"
-# cxx-compiler = "g++-8"
-# c-compiler = "gcc-8"
+[[matrix.build.include]]
+container = "eccr.ecmwf.int/public-ci-images/rocky8-gcc8-gfortran8:latest"
+platform = "rocky-8"
+cxx-compiler = "g++-8"
+c-compiler = "gcc-8"
 
-# [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-# container = "eccr.ecmwf.int/public-ci-images/debian11-gcc10-gfortran10:latest"
-# platform = "debian-11"
-# c-compiler = "gcc-10"
+[[matrix.build.include]]
+cxx-compiler = "g++-11"
+c-compiler = "gcc-11"
+container = "eccr.ecmwf.int/public-ci-images/rocky9-gcc11-gfortran11:latest"
+platform = "rocky-9"
 
-# [[matrix.build.include]]
-# runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-arm64"]
-# platform = "macos-13-arm"
+[[matrix.build.include]]
+cxx-compiler = "g++-14"
+c-compiler = "gcc-14"
+container = "eccr.ecmwf.int/public-ci-images/rocky10-gcc14-gfortran14:latest"
+platform = "rocky-10"
 
-# [[matrix.build.include]]
-# runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-x86_64"]
-# platform = "macos-13-x86"
+[[matrix.build.include]]
+container = "eccr.ecmwf.int/public-ci-images/debian11-gcc10-gfortran10:latest"
+platform = "debian-11"
+c-compiler = "gcc-10"
 
-# [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-# cxx-compiler = "g++-15"
-# c-compiler = "gcc-15"
-# container = "eccr.ecmwf.int/public-ci-images/ubuntu26.04-gcc15-gfortran15"
-# platform = "ubuntu-26.04"
+[[matrix.build.include]]
+cxx-compiler = "g++-12"
+c-compiler = "gcc-12"
+container = "eccr.ecmwf.int/public-ci-images/debian12-gcc12-gfortran12:latest"
+platform = "debian-12"
 
-# [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-# cxx-compiler = "g++-11"
-# c-compiler = "gcc-11"
-# container = "eccr.ecmwf.int/public-ci-images/rocky9-gcc11-gfortran11"
-# platform = "rocky-9"
+[[matrix.build.include]]
+cxx-compiler = "g++-14"
+c-compiler = "gcc-14"
+container = "eccr.ecmwf.int/public-ci-images/debian13-gcc14-gfortran14:latest"
+platform = "debian-13"
 
-# [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-# cxx-compiler = "g++-14"
-# c-compiler = "gcc-14"
-# container = "eccr.ecmwf.int/public-ci-images/rocky10-gcc14-gfortran14"
-# platform = "rocky-10"
+[[matrix.build.include]]
+cxx-compiler = "g++-15"
+c-compiler = "gcc-15"
+container = "eccr.ecmwf.int/public-ci-images/fedora43-gcc15-gfortran15:latest"
+platform = "fedora-43"
 
-# [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-# cxx-compiler = "g++-12"
-# c-compiler = "gcc-12"
-# container = "eccr.ecmwf.int/public-ci-images/debian12-gcc12-gfortran12"
-# platform = "debian-12"
+[[matrix.build.include]]
+cxx-compiler = "g++-16"
+c-compiler = "gcc-16"
+container = "eccr.ecmwf.int/public-ci-images/fedora44-gcc16-gfortran16:latest"
+platform = "fedora-44"
 
-# [[matrix.build.include]]
-# runs-on = "arc-runner-normal"
-# cxx-compiler = "g++-14"
-# c-compiler = "gcc-14"
-# container = "eccr.ecmwf.int/public-ci-images/debian13-gcc14-gfortran14"
-# platform = "debian-13"
+[[matrix.build.include]]
+cxx-compiler = "g++"
+c-compiler = "gcc"
+container = "eccr.ecmwf.int/public-ci-images/rolling-arch-gcc-gfortran-boost-qt6:latest"
+platform = "rolling-arch"
+
+[[matrix.build.include]]
+runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-arm64"]
+platform = "macos-13-arm"
+
+[[matrix.build.include]]
+runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-x86_64"]
+platform = "macos-13-x86"
 
 [matrix.build]
 triggers = ["rebuild-request"]
 
 [matrix.test.defaults]
 build-type = "RelWithDebInfo"
-# ARC runners off: GitHub-hosted until they are back.
-# runs-on = "arc-runner-normal"
 runs-on = "ubuntu-latest"
 job-script = "./.ci/runner/test.sh.j2"
 
@@ -103,19 +112,19 @@ c-compiler = "gcc-13"
 cxx-compiler = "g++-13"
 fortran-compiler = "gfortran-13"
 
-# [[matrix.test.include]]
-# container = "eccr.ecmwf.int/public-ci-images/rocky8-gcc8-gfortran8:latest"
-# platform = "rocky-8"
-# c-compiler = "gcc-8"
-# cxx-compiler = "g++-8"
-# fortran-compiler = "gfortran-8"
+[[matrix.test.include]]
+container = "eccr.ecmwf.int/public-ci-images/rocky8-gcc8-gfortran8:latest"
+platform = "rocky-8"
+c-compiler = "gcc-8"
+cxx-compiler = "g++-8"
+fortran-compiler = "gfortran-8"
 
-# [[matrix.test.include]]
-# container = "eccr.ecmwf.int/public-ci-images/debian11-gcc10-gfortran10:latest"
-# platform = "debian-11"
-# c-compiler = "gcc-10"
-# cxx-compiler = "g++-10"
-# fortran-compiler = "gfortran-10"
+[[matrix.test.include]]
+container = "eccr.ecmwf.int/public-ci-images/debian11-gcc10-gfortran10:latest"
+platform = "debian-11"
+c-compiler = "gcc-10"
+cxx-compiler = "g++-10"
+fortran-compiler = "gfortran-10"
 
 # No `triggers`: ci.yml-only, nothing rendered into cross-repo-trigger.yml.
 [matrix.test]
@@ -149,22 +158,22 @@ cxx-compiler-binary = "icpx"
 time = "00:30:00"
 tests = true
 
-# [[matrix.build-hpc.include]]
-# platform = "hpc-atos-aocc"
-# modules = ["load prgenv/amd", "unload aocc", "load aocc/4.0.0", "load cmake"]
-# c-compiler-binary = "clang"
-# cxx-compiler-binary = "clang++"
-# time = "00:15:00"
-# tests = false
+[[matrix.build-hpc.include]]
+platform = "hpc-atos-aocc"
+modules = ["load prgenv/amd", "unload aocc", "load aocc/4.0.0", "load cmake"]
+c-compiler-binary = "clang"
+cxx-compiler-binary = "clang++"
+time = "00:15:00"
+tests = false
 
-# [[matrix.build-hpc.include]]
-# platform = "hpc-atos-nvidia"
-# modules = ["load prgenv/nvidia", "unload nvidia", "load nvidia/24.11", "load cmake"]
-# c-compiler-binary = "nvc"
-# cxx-compiler-binary = "nvc++"
-# sccache = false
-# time = "00:15:00"
-# tests = false
+[[matrix.build-hpc.include]]
+platform = "hpc-atos-nvidia"
+modules = ["load prgenv/nvidia", "unload nvidia", "load nvidia/24.11", "load cmake"]
+c-compiler-binary = "nvc"
+cxx-compiler-binary = "nvc++"
+sccache = false
+time = "00:15:00"
+tests = false
 
 [matrix.build-hpc]
 execution = "hpc-atos"
