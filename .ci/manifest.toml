@@ -191,3 +191,7 @@ ref = "develop"
 [[trigger-downstream]]
 repo = "ecmwf/ecflow"
 ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/kronos"
+ref = "develop"
