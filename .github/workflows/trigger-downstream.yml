@@ -111,6 +111,8 @@ jobs:
       ecflow-ref: ${{ steps.r-ecflow.outcome == 'success' && steps.r-ecflow.outputs.own-sha || '' }}
       eckit: ${{ steps.r-eckit.outcome == 'success' && steps.r-eckit.outputs.json || '' }}
       eckit-ref: ${{ steps.r-eckit.outcome == 'success' && steps.r-eckit.outputs.own-sha || '' }}
+      kronos: ${{ steps.r-kronos.outcome == 'success' && steps.r-kronos.outputs.json || '' }}
+      kronos-ref: ${{ steps.r-kronos.outcome == 'success' && steps.r-kronos.outputs.own-sha || '' }}
       eccodes: ${{ steps.r-eccodes.outcome == 'success' && steps.r-eccodes.outputs.json || '' }}
       eccodes-ref: ${{ steps.r-eccodes.outcome == 'success' && steps.r-eccodes.outputs.own-sha || '' }}
       fckit: ${{ steps.r-fckit.outcome == 'success' && steps.r-fckit.outputs.json || '' }}
@@ -149,7 +151,7 @@ jobs:
         with:
           client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
-          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,eckit,fckit,fdb,findlibs,gribjump,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
+          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,eckit,fckit,fdb,findlibs,gribjump,kronos,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
           permissions: contents:read actions:read
       - name: Pin the commits the upstream's CI resolved
         env:
@@ -230,6 +232,44 @@ jobs:
         env:
           R_PINS: ${{ steps.r-eckit.outputs.pins }}
           R_ARTIFACTS: ${{ steps.r-eckit.outputs.artifacts }}
+        run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
+
+          echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
+      - id: pick-kronos
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1)
+        uses: ecmwf/ci-infrastructure/actions/pick-ref@main
+        with:
+          repo: ecmwf/kronos
+          try-branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          token: ${{ steps.mint.outputs.token }}
+      - if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1)
+        uses: actions/checkout@v6
+        with:
+          repository: ecmwf/kronos
+          ref: ${{ steps.pick-kronos.outputs.ref }}
+          token: ${{ steps.mint.outputs.token }}
+          persist-credentials: false
+          path: .downstream/kronos
+          sparse-checkout: .ci
+      - name: Resolve kronos
+        id: r-kronos
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1)
+        continue-on-error: true
+        uses: ecmwf/ci-infrastructure/actions/resolve-deps@main
+        with:
+          manifest: .downstream/kronos/.ci/manifest.toml
+          current-branch: ${{ steps.pick-kronos.outputs.ref }}
+          pin: ${{ env.PINS }}
+          expected-artifacts: ${{ env.EXPECTED }}
+          matrix: build
+          token: ${{ steps.mint.outputs.token }}
+          rebuild-missing: 'true'
+      - name: Carry kronos's commits to the next consumer
+        if: steps.r-kronos.outcome == 'success'
+        env:
+          R_PINS: ${{ steps.r-kronos.outputs.pins }}
+          R_ARTIFACTS: ${{ steps.r-kronos.outputs.artifacts }}
         run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
 
           echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
@@ -809,22 +849,23 @@ jobs:
         env:
           PLANS_0: ${{ steps.r-ecflow.outputs.dispatch-plans || '[]' }}
           PLANS_1: ${{ steps.r-eckit.outputs.dispatch-plans || '[]' }}
-          PLANS_2: ${{ steps.r-eccodes.outputs.dispatch-plans || '[]' }}
-          PLANS_3: ${{ steps.r-fckit.outputs.dispatch-plans || '[]' }}
-          PLANS_4: ${{ steps.r-odc.outputs.dispatch-plans || '[]' }}
-          PLANS_5: ${{ steps.r-atlas.outputs.dispatch-plans || '[]' }}
-          PLANS_6: ${{ steps.r-eccodes_python.outputs.dispatch-plans || '[]' }}
-          PLANS_7: ${{ steps.r-metkit.outputs.dispatch-plans || '[]' }}
-          PLANS_8: ${{ steps.r-pyodc.outputs.dispatch-plans || '[]' }}
-          PLANS_9: ${{ steps.r-atlas_orca.outputs.dispatch-plans || '[]' }}
-          PLANS_10: ${{ steps.r-cfgrib.outputs.dispatch-plans || '[]' }}
-          PLANS_11: ${{ steps.r-fdb.outputs.dispatch-plans || '[]' }}
-          PLANS_12: ${{ steps.r-mir.outputs.dispatch-plans || '[]' }}
-          PLANS_13: ${{ steps.r-pdbufr.outputs.dispatch-plans || '[]' }}
-          PLANS_14: ${{ steps.r-gribjump.outputs.dispatch-plans || '[]' }}
-          PLANS_15: ${{ steps.r-multio.outputs.dispatch-plans || '[]' }}
-          PLANS_16: ${{ steps.r-polytope.outputs.dispatch-plans || '[]' }}
-        run: 'plans=$(printf ''%s\n'' "${PLANS_0}" "${PLANS_1}" "${PLANS_2}" "${PLANS_3}" "${PLANS_4}" "${PLANS_5}" "${PLANS_6}" "${PLANS_7}" "${PLANS_8}" "${PLANS_9}" "${PLANS_10}" "${PLANS_11}" "${PLANS_12}" "${PLANS_13}" "${PLANS_14}" "${PLANS_15}" "${PLANS_16}" | jq -cs ''add // []'')
+          PLANS_2: ${{ steps.r-kronos.outputs.dispatch-plans || '[]' }}
+          PLANS_3: ${{ steps.r-eccodes.outputs.dispatch-plans || '[]' }}
+          PLANS_4: ${{ steps.r-fckit.outputs.dispatch-plans || '[]' }}
+          PLANS_5: ${{ steps.r-odc.outputs.dispatch-plans || '[]' }}
+          PLANS_6: ${{ steps.r-atlas.outputs.dispatch-plans || '[]' }}
+          PLANS_7: ${{ steps.r-eccodes_python.outputs.dispatch-plans || '[]' }}
+          PLANS_8: ${{ steps.r-metkit.outputs.dispatch-plans || '[]' }}
+          PLANS_9: ${{ steps.r-pyodc.outputs.dispatch-plans || '[]' }}
+          PLANS_10: ${{ steps.r-atlas_orca.outputs.dispatch-plans || '[]' }}
+          PLANS_11: ${{ steps.r-cfgrib.outputs.dispatch-plans || '[]' }}
+          PLANS_12: ${{ steps.r-fdb.outputs.dispatch-plans || '[]' }}
+          PLANS_13: ${{ steps.r-mir.outputs.dispatch-plans || '[]' }}
+          PLANS_14: ${{ steps.r-pdbufr.outputs.dispatch-plans || '[]' }}
+          PLANS_15: ${{ steps.r-gribjump.outputs.dispatch-plans || '[]' }}
+          PLANS_16: ${{ steps.r-multio.outputs.dispatch-plans || '[]' }}
+          PLANS_17: ${{ steps.r-polytope.outputs.dispatch-plans || '[]' }}
+        run: 'plans=$(printf ''%s\n'' "${PLANS_0}" "${PLANS_1}" "${PLANS_2}" "${PLANS_3}" "${PLANS_4}" "${PLANS_5}" "${PLANS_6}" "${PLANS_7}" "${PLANS_8}" "${PLANS_9}" "${PLANS_10}" "${PLANS_11}" "${PLANS_12}" "${PLANS_13}" "${PLANS_14}" "${PLANS_15}" "${PLANS_16}" "${PLANS_17}" | jq -cs ''add // []'')
 
           echo "dispatch-plans=${plans}" >> "$GITHUB_OUTPUT"'
 
@@ -836,7 +877,7 @@ jobs:
         uses: ecmwf/ci-infrastructure/actions/dispatch-producers@main
         with:
           dispatch-plans: ${{ needs.resolve.outputs.dispatch-plans }}
-          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,eckit,fckit,fdb,findlibs,gribjump,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
+          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,eckit,fckit,fdb,findlibs,gribjump,kronos,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
           client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
     if: ${{ needs['label-gate'].outputs.run == 'true' }}
@@ -1082,6 +1123,53 @@ jobs:
       resolved-ref: ${{ needs.resolve.outputs.gribjump-ref }}
     secrets: inherit
 
+  hermes_server:
+    name: hermes-server
+    needs: [ci-approval, context, label-gate, validate, resolve, fdb, metkit, mir]
+    runs-on: ubuntu-latest
+    steps:
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
+          repositories: hermes-server
+          permissions: actions:write
+      - name: Dispatch hermes-server (private consumer)
+        uses: ecmwf/ci-infrastructure/actions/dispatch-and-wait@main
+        with:
+          consumer-repo: ecmwf/hermes-server
+          ref: develop
+          from-repo: ${{ github.repository }}
+          from-sha: ${{ needs.context.outputs.head-sha }}
+          from-jobs: '["ecbuild/build"]'
+          branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          pin: ${{ needs.resolve.outputs.pins }}
+          token: ${{ steps.mint.outputs.token }}
+          artifact-names: ''
+          wait-for-run-conclusion: 'true'
+    if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 5) && !contains(needs['label-gate'].outputs.quarantined, ',hermes-server,') }}
+
+  kronos:
+    name: kronos
+    needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers]
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 1) && !contains(needs['label-gate'].outputs.quarantined, ',kronos,') }}
+    uses: ecmwf/kronos/.github/workflows/cross-repo-trigger.yml@develop
+    permissions:
+      actions: read
+      contents: read
+    with:
+      from-repo: ${{ github.repository }}
+      from-sha: ${{ needs.context.outputs.head-sha }}
+      from-jobs: '["ecbuild/build"]'
+      branch: ${{ needs.context.outputs.head-branch }}
+      fallback-ref: develop
+      pin: ${{ needs.resolve.outputs.pins }}
+      resolved: ${{ needs.resolve.outputs.kronos }}
+      resolved-ref: ${{ needs.resolve.outputs.kronos-ref }}
+    secrets: inherit
+
   metkit:
     name: metkit
     needs:
@@ -1319,6 +1407,8 @@ jobs:
       - fckit
       - fdb
       - gribjump
+      - hermes_server
+      - kronos
       - metkit
       - mir
       - multio
@@ -1338,7 +1428,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           state=success
-          for r in ${{ needs.validate.result }} ${{ needs.atlas.result }} ${{ needs.atlas_orca.result }} ${{ needs.cfgrib.result }} ${{ needs.eccodes.result }} ${{ needs.eccodes_python.result }} ${{ needs.ecflow.result }} ${{ needs.eckit.result }} ${{ needs.fckit.result }} ${{ needs.fdb.result }} ${{ needs.gribjump.result }} ${{ needs.metkit.result }} ${{ needs.mir.result }} ${{ needs.multio.result }} ${{ needs.odc.result }} ${{ needs.pdbufr.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.pyodc.result }} ${{ needs.zfdb.result }}; do
+          for r in ${{ needs.validate.result }} ${{ needs.atlas.result }} ${{ needs.atlas_orca.result }} ${{ needs.cfgrib.result }} ${{ needs.eccodes.result }} ${{ needs.eccodes_python.result }} ${{ needs.ecflow.result }} ${{ needs.eckit.result }} ${{ needs.fckit.result }} ${{ needs.fdb.result }} ${{ needs.gribjump.result }} ${{ needs.hermes_server.result }} ${{ needs.kronos.result }} ${{ needs.metkit.result }} ${{ needs.mir.result }} ${{ needs.multio.result }} ${{ needs.odc.result }} ${{ needs.pdbufr.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.pyodc.result }} ${{ needs.zfdb.result }}; do
             if [ "$r" = failure ] || [ "$r" = cancelled ]; then
               state=failure
             fi
