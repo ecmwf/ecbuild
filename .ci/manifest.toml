@@ -90,8 +90,8 @@ container = "eccr.ecmwf.int/public-ci-images/rolling-arch-gcc-gfortran-boost-qt6
 platform = "rolling-arch"
 
 [[matrix.build.include]]
-runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-arm64"]
-platform = "macos-13-arm"
+runs-on = ["self-hosted", "platform-builder-macosx-26.6.1-arm64"]
+platform = "macos-26-arm"
 
 [[matrix.build.include]]
 runs-on = ["self-hosted", "platform-builder-macosx-13.4.1-x86_64"]
