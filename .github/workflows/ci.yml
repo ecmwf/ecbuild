@@ -60,7 +60,7 @@ jobs:
           client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
           repositories: ecbuild
-          permissions: contents:read actions:read
+          permissions: contents:read actions:read pull-requests:read
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -75,11 +75,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
+      statuses: write
     outputs:
       run: ${{ steps.gate.outputs.run }}
     steps:
       - id: gate
         uses: ecmwf/ci-infrastructure/actions/hpc-gate@main
+        with:
+          enabled: ${{ vars.HPC_CI_ENABLED }}
 
   build:
     needs: [ci-approval, resolve, pre-commit]
