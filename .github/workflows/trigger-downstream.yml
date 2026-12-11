@@ -115,8 +115,12 @@ jobs:
       kronos-ref: ${{ steps.r-kronos.outcome == 'success' && steps.r-kronos.outputs.own-sha || '' }}
       eccodes: ${{ steps.r-eccodes.outcome == 'success' && steps.r-eccodes.outputs.json || '' }}
       eccodes-ref: ${{ steps.r-eccodes.outcome == 'success' && steps.r-eccodes.outputs.own-sha || '' }}
+      ecflow_light: ${{ steps.r-ecflow_light.outcome == 'success' && steps.r-ecflow_light.outputs.json || '' }}
+      ecflow_light-ref: ${{ steps.r-ecflow_light.outcome == 'success' && steps.r-ecflow_light.outputs.own-sha || '' }}
       fckit: ${{ steps.r-fckit.outcome == 'success' && steps.r-fckit.outputs.json || '' }}
       fckit-ref: ${{ steps.r-fckit.outcome == 'success' && steps.r-fckit.outputs.own-sha || '' }}
+      infero: ${{ steps.r-infero.outcome == 'success' && steps.r-infero.outputs.json || '' }}
+      infero-ref: ${{ steps.r-infero.outcome == 'success' && steps.r-infero.outputs.own-sha || '' }}
       odc: ${{ steps.r-odc.outcome == 'success' && steps.r-odc.outputs.json || '' }}
       odc-ref: ${{ steps.r-odc.outcome == 'success' && steps.r-odc.outputs.own-sha || '' }}
       atlas: ${{ steps.r-atlas.outcome == 'success' && steps.r-atlas.outputs.json || '' }}
@@ -151,8 +155,8 @@ jobs:
         with:
           client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
-          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,eckit,fckit,fdb,findlibs,gribjump,kronos,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
-          permissions: contents:read actions:read
+          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,ecflow-light,eckit,fckit,fdb,findlibs,gribjump,infero,kronos,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
+          permissions: contents:read actions:read pull-requests:read
       - name: Pin the commits the upstream's CI resolved
         env:
           GH_TOKEN: ${{ steps.mint.outputs.token }}
@@ -311,6 +315,44 @@ jobs:
         run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
 
           echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
+      - id: pick-ecflow_light
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        uses: ecmwf/ci-infrastructure/actions/pick-ref@main
+        with:
+          repo: ecmwf/ecflow-light
+          try-branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          token: ${{ steps.mint.outputs.token }}
+      - if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        uses: actions/checkout@v6
+        with:
+          repository: ecmwf/ecflow-light
+          ref: ${{ steps.pick-ecflow_light.outputs.ref }}
+          token: ${{ steps.mint.outputs.token }}
+          persist-credentials: false
+          path: .downstream/ecflow-light
+          sparse-checkout: .ci
+      - name: Resolve ecflow-light
+        id: r-ecflow_light
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        continue-on-error: true
+        uses: ecmwf/ci-infrastructure/actions/resolve-deps@main
+        with:
+          manifest: .downstream/ecflow-light/.ci/manifest.toml
+          current-branch: ${{ steps.pick-ecflow_light.outputs.ref }}
+          pin: ${{ env.PINS }}
+          expected-artifacts: ${{ env.EXPECTED }}
+          matrix: build
+          token: ${{ steps.mint.outputs.token }}
+          rebuild-missing: 'true'
+      - name: Carry ecflow-light's commits to the next consumer
+        if: steps.r-ecflow_light.outcome == 'success'
+        env:
+          R_PINS: ${{ steps.r-ecflow_light.outputs.pins }}
+          R_ARTIFACTS: ${{ steps.r-ecflow_light.outputs.artifacts }}
+        run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
+
+          echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
       - id: pick-fckit
         if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
         uses: ecmwf/ci-infrastructure/actions/pick-ref@main
@@ -346,6 +388,44 @@ jobs:
         env:
           R_PINS: ${{ steps.r-fckit.outputs.pins }}
           R_ARTIFACTS: ${{ steps.r-fckit.outputs.artifacts }}
+        run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
+
+          echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
+      - id: pick-infero
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        uses: ecmwf/ci-infrastructure/actions/pick-ref@main
+        with:
+          repo: ecmwf/infero
+          try-branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          token: ${{ steps.mint.outputs.token }}
+      - if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        uses: actions/checkout@v6
+        with:
+          repository: ecmwf/infero
+          ref: ${{ steps.pick-infero.outputs.ref }}
+          token: ${{ steps.mint.outputs.token }}
+          persist-credentials: false
+          path: .downstream/infero
+          sparse-checkout: .ci
+      - name: Resolve infero
+        id: r-infero
+        if: (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2)
+        continue-on-error: true
+        uses: ecmwf/ci-infrastructure/actions/resolve-deps@main
+        with:
+          manifest: .downstream/infero/.ci/manifest.toml
+          current-branch: ${{ steps.pick-infero.outputs.ref }}
+          pin: ${{ env.PINS }}
+          expected-artifacts: ${{ env.EXPECTED }}
+          matrix: build
+          token: ${{ steps.mint.outputs.token }}
+          rebuild-missing: 'true'
+      - name: Carry infero's commits to the next consumer
+        if: steps.r-infero.outcome == 'success'
+        env:
+          R_PINS: ${{ steps.r-infero.outputs.pins }}
+          R_ARTIFACTS: ${{ steps.r-infero.outputs.artifacts }}
         run: 'echo "PINS=${R_PINS}" >> "$GITHUB_ENV"
 
           echo "EXPECTED=${EXPECTED} ${R_ARTIFACTS}" >> "$GITHUB_ENV"'
@@ -851,21 +931,23 @@ jobs:
           PLANS_1: ${{ steps.r-eckit.outputs.dispatch-plans || '[]' }}
           PLANS_2: ${{ steps.r-kronos.outputs.dispatch-plans || '[]' }}
           PLANS_3: ${{ steps.r-eccodes.outputs.dispatch-plans || '[]' }}
-          PLANS_4: ${{ steps.r-fckit.outputs.dispatch-plans || '[]' }}
-          PLANS_5: ${{ steps.r-odc.outputs.dispatch-plans || '[]' }}
-          PLANS_6: ${{ steps.r-atlas.outputs.dispatch-plans || '[]' }}
-          PLANS_7: ${{ steps.r-eccodes_python.outputs.dispatch-plans || '[]' }}
-          PLANS_8: ${{ steps.r-metkit.outputs.dispatch-plans || '[]' }}
-          PLANS_9: ${{ steps.r-pyodc.outputs.dispatch-plans || '[]' }}
-          PLANS_10: ${{ steps.r-atlas_orca.outputs.dispatch-plans || '[]' }}
-          PLANS_11: ${{ steps.r-cfgrib.outputs.dispatch-plans || '[]' }}
-          PLANS_12: ${{ steps.r-fdb.outputs.dispatch-plans || '[]' }}
-          PLANS_13: ${{ steps.r-mir.outputs.dispatch-plans || '[]' }}
-          PLANS_14: ${{ steps.r-pdbufr.outputs.dispatch-plans || '[]' }}
-          PLANS_15: ${{ steps.r-gribjump.outputs.dispatch-plans || '[]' }}
-          PLANS_16: ${{ steps.r-multio.outputs.dispatch-plans || '[]' }}
-          PLANS_17: ${{ steps.r-polytope.outputs.dispatch-plans || '[]' }}
-        run: 'plans=$(printf ''%s\n'' "${PLANS_0}" "${PLANS_1}" "${PLANS_2}" "${PLANS_3}" "${PLANS_4}" "${PLANS_5}" "${PLANS_6}" "${PLANS_7}" "${PLANS_8}" "${PLANS_9}" "${PLANS_10}" "${PLANS_11}" "${PLANS_12}" "${PLANS_13}" "${PLANS_14}" "${PLANS_15}" "${PLANS_16}" "${PLANS_17}" | jq -cs ''add // []'')
+          PLANS_4: ${{ steps.r-ecflow_light.outputs.dispatch-plans || '[]' }}
+          PLANS_5: ${{ steps.r-fckit.outputs.dispatch-plans || '[]' }}
+          PLANS_6: ${{ steps.r-infero.outputs.dispatch-plans || '[]' }}
+          PLANS_7: ${{ steps.r-odc.outputs.dispatch-plans || '[]' }}
+          PLANS_8: ${{ steps.r-atlas.outputs.dispatch-plans || '[]' }}
+          PLANS_9: ${{ steps.r-eccodes_python.outputs.dispatch-plans || '[]' }}
+          PLANS_10: ${{ steps.r-metkit.outputs.dispatch-plans || '[]' }}
+          PLANS_11: ${{ steps.r-pyodc.outputs.dispatch-plans || '[]' }}
+          PLANS_12: ${{ steps.r-atlas_orca.outputs.dispatch-plans || '[]' }}
+          PLANS_13: ${{ steps.r-cfgrib.outputs.dispatch-plans || '[]' }}
+          PLANS_14: ${{ steps.r-fdb.outputs.dispatch-plans || '[]' }}
+          PLANS_15: ${{ steps.r-mir.outputs.dispatch-plans || '[]' }}
+          PLANS_16: ${{ steps.r-pdbufr.outputs.dispatch-plans || '[]' }}
+          PLANS_17: ${{ steps.r-gribjump.outputs.dispatch-plans || '[]' }}
+          PLANS_18: ${{ steps.r-multio.outputs.dispatch-plans || '[]' }}
+          PLANS_19: ${{ steps.r-polytope.outputs.dispatch-plans || '[]' }}
+        run: 'plans=$(printf ''%s\n'' "${PLANS_0}" "${PLANS_1}" "${PLANS_2}" "${PLANS_3}" "${PLANS_4}" "${PLANS_5}" "${PLANS_6}" "${PLANS_7}" "${PLANS_8}" "${PLANS_9}" "${PLANS_10}" "${PLANS_11}" "${PLANS_12}" "${PLANS_13}" "${PLANS_14}" "${PLANS_15}" "${PLANS_16}" "${PLANS_17}" "${PLANS_18}" "${PLANS_19}" | jq -cs ''add // []'')
 
           echo "dispatch-plans=${plans}" >> "$GITHUB_OUTPUT"'
 
@@ -877,7 +959,7 @@ jobs:
         uses: ecmwf/ci-infrastructure/actions/dispatch-producers@main
         with:
           dispatch-plans: ${{ needs.resolve.outputs.dispatch-plans }}
-          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,eckit,fckit,fdb,findlibs,gribjump,kronos,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
+          repositories: atlas,atlas-orca,cfgrib,conflator,ecbuild,eccodes,eccodes-python,ecflow,ecflow-light,eckit,fckit,fdb,findlibs,gribjump,infero,kronos,metkit,mir,multio,odc,pdbufr,polytope,pyodc,stack-dependencies
           client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
     if: ${{ needs['label-gate'].outputs.run == 'true' }}
@@ -1047,6 +1129,25 @@ jobs:
       resolved-ref: ${{ needs.resolve.outputs.ecflow-ref }}
     secrets: inherit
 
+  ecflow_light:
+    name: ecflow-light
+    needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers, eckit]
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success' && needs['eckit'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2) && !contains(needs['label-gate'].outputs.quarantined, ',ecflow-light,') }}
+    uses: ecmwf/ecflow-light/.github/workflows/cross-repo-trigger.yml@develop
+    permissions:
+      actions: read
+      contents: read
+    with:
+      from-repo: ${{ github.repository }}
+      from-sha: ${{ needs.context.outputs.head-sha }}
+      from-jobs: '["ecbuild/build"]'
+      branch: ${{ needs.context.outputs.head-branch }}
+      fallback-ref: develop
+      pin: ${{ needs.resolve.outputs.pins }}
+      resolved: ${{ needs.resolve.outputs.ecflow_light }}
+      resolved-ref: ${{ needs.resolve.outputs.ecflow_light-ref }}
+    secrets: inherit
+
   eckit:
     name: eckit
     needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers]
@@ -1151,6 +1252,25 @@ jobs:
           wait-for-run-conclusion: 'true'
     if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 5) && !contains(needs['label-gate'].outputs.quarantined, ',hermes-server,') }}
 
+  infero:
+    name: infero
+    needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers, eckit]
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success' && needs['eckit'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 2) && !contains(needs['label-gate'].outputs.quarantined, ',infero,') }}
+    uses: ecmwf/infero/.github/workflows/cross-repo-trigger.yml@develop
+    permissions:
+      actions: read
+      contents: read
+    with:
+      from-repo: ${{ github.repository }}
+      from-sha: ${{ needs.context.outputs.head-sha }}
+      from-jobs: '["ecbuild/build"]'
+      branch: ${{ needs.context.outputs.head-branch }}
+      fallback-ref: develop
+      pin: ${{ needs.resolve.outputs.pins }}
+      resolved: ${{ needs.resolve.outputs.infero }}
+      resolved-ref: ${{ needs.resolve.outputs.infero-ref }}
+    secrets: inherit
+
   kronos:
     name: kronos
     needs: [ci-approval, context, label-gate, validate, resolve, rebuild-producers]
@@ -1235,8 +1355,10 @@ jobs:
       - rebuild-producers
       - atlas
       - atlas_orca
+      - fckit
       - fdb
-    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success' && needs['atlas'].result == 'success' && needs['atlas_orca'].result == 'success' && needs['fdb'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 5) && !contains(needs['label-gate'].outputs.quarantined, ',multio,') }}
+      - mir
+    if: ${{ (!cancelled() && !failure() && needs['validate'].result == 'success' && needs['resolve'].result == 'success' && needs['atlas'].result == 'success' && needs['atlas_orca'].result == 'success' && needs['fckit'].result == 'success' && needs['fdb'].result == 'success' && needs['mir'].result == 'success') && needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 5) && !contains(needs['label-gate'].outputs.quarantined, ',multio,') }}
     uses: ecmwf/multio/.github/workflows/cross-repo-trigger.yml@develop
     permissions:
       actions: read
@@ -1299,7 +1421,7 @@ jobs:
 
   pgen:
     name: pgen
-    needs: [ci-approval, context, label-gate, validate, resolve, fdb]
+    needs: [ci-approval, context, label-gate, validate, resolve, fdb, mir]
     runs-on: ubuntu-latest
     steps:
       - id: mint
@@ -1403,11 +1525,13 @@ jobs:
       - eccodes
       - eccodes_python
       - ecflow
+      - ecflow_light
       - eckit
       - fckit
       - fdb
       - gribjump
       - hermes_server
+      - infero
       - kronos
       - metkit
       - mir
@@ -1428,7 +1552,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           state=success
-          for r in ${{ needs.validate.result }} ${{ needs.atlas.result }} ${{ needs.atlas_orca.result }} ${{ needs.cfgrib.result }} ${{ needs.eccodes.result }} ${{ needs.eccodes_python.result }} ${{ needs.ecflow.result }} ${{ needs.eckit.result }} ${{ needs.fckit.result }} ${{ needs.fdb.result }} ${{ needs.gribjump.result }} ${{ needs.hermes_server.result }} ${{ needs.kronos.result }} ${{ needs.metkit.result }} ${{ needs.mir.result }} ${{ needs.multio.result }} ${{ needs.odc.result }} ${{ needs.pdbufr.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.pyodc.result }} ${{ needs.zfdb.result }}; do
+          for r in ${{ needs.validate.result }} ${{ needs.atlas.result }} ${{ needs.atlas_orca.result }} ${{ needs.cfgrib.result }} ${{ needs.eccodes.result }} ${{ needs.eccodes_python.result }} ${{ needs.ecflow.result }} ${{ needs.ecflow_light.result }} ${{ needs.eckit.result }} ${{ needs.fckit.result }} ${{ needs.fdb.result }} ${{ needs.gribjump.result }} ${{ needs.hermes_server.result }} ${{ needs.infero.result }} ${{ needs.kronos.result }} ${{ needs.metkit.result }} ${{ needs.mir.result }} ${{ needs.multio.result }} ${{ needs.odc.result }} ${{ needs.pdbufr.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.pyodc.result }} ${{ needs.zfdb.result }}; do
             if [ "$r" = failure ] || [ "$r" = cancelled ]; then
               state=failure
             fi
