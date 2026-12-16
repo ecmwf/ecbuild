@@ -1300,7 +1300,7 @@ jobs:
 
   mars_client_cpp:
     name: mars-client-cpp
-    needs: [ci-approval, context, label-gate, validate, resolve, mir]
+    needs: [ci-approval, context, label-gate, validate, resolve, fdb, mir]
     runs-on: ubuntu-latest
     steps:
       - id: mint
@@ -1325,6 +1325,62 @@ jobs:
           artifact-names: ''
           wait-for-run-conclusion: 'true'
     if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 5) && !contains(needs['label-gate'].outputs.quarantined, ',mars-client-cpp,') }}
+
+  mars_hpss:
+    name: mars-hpss
+    needs: [ci-approval, context, label-gate, validate, resolve, mars_server]
+    runs-on: ubuntu-latest
+    steps:
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
+          repositories: mars-hpss
+          permissions: actions:write
+      - name: Dispatch mars-hpss (private consumer)
+        uses: ecmwf/ci-infrastructure/actions/dispatch-and-wait@main
+        with:
+          consumer-repo: ecmwf/mars-hpss
+          ref: develop
+          from-repo: ${{ github.repository }}
+          from-sha: ${{ needs.context.outputs.head-sha }}
+          from-jobs: '["ecbuild/build"]'
+          branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          pin: ${{ needs.resolve.outputs.pins }}
+          token: ${{ steps.mint.outputs.token }}
+          artifact-names: ''
+          wait-for-run-conclusion: 'true'
+    if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 6) && !contains(needs['label-gate'].outputs.quarantined, ',mars-hpss,') }}
+
+  mars_server:
+    name: mars-server
+    needs: [ci-approval, context, label-gate, validate, resolve, fdb]
+    runs-on: ubuntu-latest
+    steps:
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_DISPATCHER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_DISPATCHER_APP_PRIVATE_KEY }}
+          repositories: mars-server
+          permissions: actions:write
+      - name: Dispatch mars-server (private consumer)
+        uses: ecmwf/ci-infrastructure/actions/dispatch-and-wait@main
+        with:
+          consumer-repo: ecmwf/mars-server
+          ref: develop
+          from-repo: ${{ github.repository }}
+          from-sha: ${{ needs.context.outputs.head-sha }}
+          from-jobs: '["ecbuild/build"]'
+          branch: ${{ needs.context.outputs.head-branch }}
+          fallback-ref: develop
+          pin: ${{ needs.resolve.outputs.pins }}
+          token: ${{ steps.mint.outputs.token }}
+          artifact-names: ''
+          wait-for-run-conclusion: 'true'
+    if: ${{ needs['label-gate'].outputs.run == 'true' && (needs['label-gate'].outputs.depth == 'all' || needs['label-gate'].outputs.depth >= 5) && !contains(needs['label-gate'].outputs.quarantined, ',mars-server,') }}
 
   metkit:
     name: metkit
@@ -1571,6 +1627,8 @@ jobs:
       - infero
       - kronos
       - mars_client_cpp
+      - mars_hpss
+      - mars_server
       - metkit
       - mir
       - multio
@@ -1590,7 +1648,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           state=success
-          for r in ${{ needs.validate.result }} ${{ needs.atlas.result }} ${{ needs.atlas_orca.result }} ${{ needs.cfgrib.result }} ${{ needs.eccodes.result }} ${{ needs.eccodes_python.result }} ${{ needs.ecflow.result }} ${{ needs.ecflow_light.result }} ${{ needs.eckit.result }} ${{ needs.fckit.result }} ${{ needs.fdb.result }} ${{ needs.gribjump.result }} ${{ needs.hermes_server.result }} ${{ needs.infero.result }} ${{ needs.kronos.result }} ${{ needs.mars_client_cpp.result }} ${{ needs.metkit.result }} ${{ needs.mir.result }} ${{ needs.multio.result }} ${{ needs.odc.result }} ${{ needs.pdbufr.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.pyodc.result }} ${{ needs.zfdb.result }}; do
+          for r in ${{ needs.validate.result }} ${{ needs.atlas.result }} ${{ needs.atlas_orca.result }} ${{ needs.cfgrib.result }} ${{ needs.eccodes.result }} ${{ needs.eccodes_python.result }} ${{ needs.ecflow.result }} ${{ needs.ecflow_light.result }} ${{ needs.eckit.result }} ${{ needs.fckit.result }} ${{ needs.fdb.result }} ${{ needs.gribjump.result }} ${{ needs.hermes_server.result }} ${{ needs.infero.result }} ${{ needs.kronos.result }} ${{ needs.mars_client_cpp.result }} ${{ needs.mars_hpss.result }} ${{ needs.mars_server.result }} ${{ needs.metkit.result }} ${{ needs.mir.result }} ${{ needs.multio.result }} ${{ needs.odc.result }} ${{ needs.pdbufr.result }} ${{ needs.pgen.result }} ${{ needs.polytope.result }} ${{ needs.pyodc.result }} ${{ needs.zfdb.result }}; do
             if [ "$r" = failure ] || [ "$r" = cancelled ]; then
               state=failure
             fi
